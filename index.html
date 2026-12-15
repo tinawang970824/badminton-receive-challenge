@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="zh-Hant">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>羽球接球挑戰｜30 秒球場</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#091a27;color:#f5fbff;font:16px system-ui,sans-serif}main{max-width:540px;margin:auto;padding:18px}h1{margin:2px 0;font-size:clamp(27px,8vw,42px)}header small{color:#aef49e;letter-spacing:.12em}p{line-height:1.55;margin:8px 0 12px}.board{display:flex;justify-content:space-between;background:#152f3c;padding:10px 16px;border-radius:13px;font-variant-numeric:tabular-nums}.board strong{color:#dbff9b;font-size:22px}.court{position:relative;height:clamp(182px,38dvh,330px);margin:9px 0;background:repeating-linear-gradient(0deg,#126553 0 30px,#146c57 30px 60px);border:2px solid #8ce1cb;border-radius:14px;overflow:hidden}.court:before{content:'';position:absolute;inset:12% 13%;border:2px solid #b5efdb}.court:after{content:'';position:absolute;top:49%;width:100%;border-top:3px dotted #d9f6eb}.zone{position:absolute;top:74%;height:16%;left:7%;right:7%;display:grid;place-items:end center;padding:3px;background:#082e2aaf;border:2px dashed #b5efdb;border-radius:10px;font-size:12px}.zone.ready{background:#d9ff81;color:#153726;border-style:solid;font-weight:900}.ball{position:absolute;z-index:1;left:50%;top:10%;transform:translate(-50%,-50%);font-size:30px;line-height:1;text-shadow:0 2px 4px #000}.controls{display:grid;gap:6px}button{min-height:56px;border:0;border-radius:12px;font:800 20px system-ui;background:#d9ff81;color:#112923;cursor:pointer;touch-action:manipulation}button:active{background:#a8df58}button:focus-visible{outline:3px solid white;outline-offset:3px}[hidden]{display:none!important}#feedback{min-height:26px;margin:5px 0;color:#d9ff81;font-weight:700}#result{font-weight:800;font-size:21px}
+</style>
+<main>
+<header><small>🏸 30 秒球場</small><h1>羽球接球挑戰</h1></header>
+<p>球飛進亮起的接球區，就按「揮拍」！成功回擊得 1 分，不扣分。</p>
+<div class="board"><span>分數 <strong id="score">0</strong></span><span>剩餘 <strong id="time">30</strong> 秒</span></div>
+<div class="court" aria-hidden="true"><div class="zone" id="zone">接球區</div><div class="ball" id="ball" hidden>🏸</div></div>
+<div id="feedback" role="status">準備好就開球！</div>
+<p id="result" hidden></p>
+<div class="controls"><button id="start">開始比賽</button><button id="swing" hidden>揮拍</button></div>
+</main>
+<script>
+'use strict';
+const rules={seconds:30,flight:1400,ready:.76,cycle:1760};
+const $=id=>document.getElementById(id);
+let began=null,points=0,round=-1,resolved=false;
+function frame(now){
+ if(began===null)return;
+ const elapsed=Math.max(0,now-began);
+ if(elapsed>=rules.seconds*1000){
+  began=null;$('time').textContent='0';$('ball').hidden=true;$('swing').hidden=true;
+  $('zone').classList.remove('ready');$('zone').textContent='接球區';$('feedback').textContent='比賽結束！';
+  $('result').textContent='本局得分：'+points+' 分';$('result').hidden=false;
+  $('start').textContent='再玩一次';$('start').hidden=false;$('start').focus();return;
+ }
+ $('time').textContent=Math.ceil(rules.seconds-elapsed/1000);
+ const n=Math.floor(elapsed/rules.cycle), progress=(elapsed%rules.cycle)/rules.flight;
+ if(n!==round){round=n;resolved=false}
+ if(progress>1&&!resolved){resolved=true;$('feedback').textContent='沒接到，準備下一球！'}
+ const ready=!resolved&&progress>=rules.ready&&progress<=1;
+ $('zone').classList.toggle('ready',ready);$('zone').textContent=ready?'現在揮拍！':'接球區';
+ $('ball').hidden=resolved;$('ball').style.top=(10+78*progress)+'%';
+ $('ball').style.left=(50+(n%2?1:-1)*16*Math.sin(progress*2.4))+'%';
+ requestAnimationFrame(frame);
+}
+$('start').onclick=()=>{
+ if(began!==null)return;
+ began=performance.now();points=0;round=-1;resolved=false;
+ $('score').textContent='0';$('result').hidden=true;$('start').hidden=true;
+ $('swing').hidden=false;$('feedback').textContent='第一球來了！';$('swing').focus();
+ requestAnimationFrame(frame);
+};
+$('swing').onclick=()=>{
+ if(began===null)return;
+ const elapsed=performance.now()-began,n=Math.floor(elapsed/rules.cycle);
+ if(elapsed>=rules.seconds*1000||n!==round||resolved)return;
+ const p=(elapsed%rules.cycle)/rules.flight;
+ if(p<rules.ready){$('feedback').textContent='早了一點，等球進接球區！';return}
+ if(p>1)return;
+ resolved=true;$('score').textContent=++points;$('ball').hidden=true;
+ $('zone').classList.remove('ready');$('zone').textContent='接球區';$('feedback').textContent='好球！＋1 分';
+};
+</script>
+</html>
